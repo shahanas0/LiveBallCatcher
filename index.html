@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ball Catching Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      overflow: hidden;
+      background: #0a0e27;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #fff;
+    }
+
+    #gameCanvas {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+      border: 2px solid rgba(99, 102, 241, 0.3);
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5),
+                  0 0 40px rgba(99, 102, 241, 0.2);
+    }
+
+    #video {
+      position: absolute;
+      right: 30px;
+      top: 30px;
+      width: 280px;
+      height: 210px;
+      border-radius: 24px;
+
+      /* 🔥 MIRROR OFF */
+      transform: none;
+
+      border: 2px solid rgba(99, 102, 241, 0.3);
+      box-shadow: 0 20px 60px rgba(99, 102, 241, 0.2), 
+                  0 0 40px rgba(139, 92, 246, 0.15),
+                  inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+      z-index: 10;
+      backdrop-filter: blur(10px);
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      background: linear-gradient(135deg, rgba(6, 11, 25, 0.98), rgba(17, 24, 39, 0.95));
+      backdrop-filter: blur(20px);
+      z-index: 20;
+    }
+
+    .title {
+      font-size: 72px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+      letter-spacing: -2px;
+      text-shadow: 0 0 80px rgba(102, 126, 234, 0.5);
+      animation: glow 3s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+      0%, 100% { filter: drop-shadow(0 0 20px rgba(102, 126, 234, 0.4)); }
+      50% { filter: drop-shadow(0 0 40px rgba(118, 75, 162, 0.6)); }
+    }
+
+    .subtitle {
+      font-size: 20px;
+      color: rgba(255, 255, 255, 0.7);
+      margin-top: 16px;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle b {
+      color: #a78bfa;
+      font-weight: 600;
+    }
+
+    button {
+      padding: 18px 48px;
+      font-size: 18px;
+      font-weight: 600;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      margin-top: 40px;
+      box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4),
+                  0 0 20px rgba(118, 75, 162, 0.3);
+      transition: all 0.3s ease;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      position: relative;
+      overflow: hidden;
+    }
+
+    button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 50px rgba(102, 126, 234, 0.6),
+                  0 0 30px rgba(118, 75, 162, 0.4);
+    }
+
+    button:hover::before {
+      left: 100%;
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .stats {
+      position: absolute;
+      top: 30px;
+      left: 30px;
+      display: flex;
+      gap: 20px;
+      z-index: 15;
+    }
+
+    .stat-card {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 16px;
+      padding: 16px 24px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3),
+                  inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+      min-width: 140px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: rgba(255, 255, 255, 0.5);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #a78bfa, #ec4899);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .game-over-content {
+      text-align: center;
+    }
+
+    .final-score {
+      font-size: 28px;
+      margin-top: 30px;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 500;
+    }
+
+    .final-score span {
+      font-size: 48px;
+      font-weight: 700;
+      color: #a78bfa;
+      display: block;
+      margin-top: 10px;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .emoji {
+      font-size: 80px;
+      animation: float 2s ease-in-out infinite;
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="gameCanvas"></canvas>
+
+<div class="stats" id="stats" style="display: none;">
+  <div class="stat-card">
+    <div class="stat-label">Score</div>
+    <div class="stat-value" id="scoreDisplay">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Missed</div>
+    <div class="stat-value" id="missedDisplay">0</div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="emoji">🎯</div>
+  <div class="title">Live Ball Catcher</div>
+  <div class="subtitle">
+    Move your <b>index finger or hand</b> to control the basket
+  </div>
+  <button id="startBtn">Start Game</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.20.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/handpose"></script>
+
+<script>
+/* ===================== SETUP ===================== */
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const overlay = document.getElementById("overlay");
+const startBtn = document.getElementById("startBtn");
+const stats = document.getElementById("stats");
+const scoreDisplay = document.getElementById("scoreDisplay");
+const missedDisplay = document.getElementById("missedDisplay");
+
+const canvasWidth = window.innerWidth * 0.75;
+const canvasHeight = window.innerHeight * 0.75;
+canvas.width = canvasWidth;
+canvas.height = canvasHeight;
+
+/* ===================== CONTROL SETTINGS ===================== */
+
+const FINGER_SMOOTHING = 0.15;
+const VELOCITY_MULTIPLIER = 1.2;
+
+/* ===================== GAME VARIABLES ===================== */
+
+let model;
+let balls = [];
+let score = 0;
+let missed = 0;
+let gameOver = false;
+let gameStarted = false;
+
+/* ===================== BASKET ===================== */
+const basketWidth = 160;
+const basketHeight = 30;
+const basketY = canvas.height - 80;
+let basketX = canvas.width / 2;
+
+/* ===================== FINGER TRACKING ===================== */
+
+let fingerX = 0;
+let smoothedFingerX = 0;
+let lastFingerX = 0;
+let fingerVelocity = 0;
+
+/* ===================== PARTICLES ===================== */
+
+let particles = [];
+
+function createParticles(x, y, color) {
+  for (let i = 0; i < 8; i++) {
+    particles.push({
+      x: x,
+      y: y,
+      vx: (Math.random() - 0.5) * 4,
+      vy: (Math.random() - 0.5) * 4 - 2,
+      life: 1,
+      color: color
+    });
+  }
+}
+
+function updateParticles() {
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.1;
+    p.life -= 0.02;
+  });
+}
+
+function drawParticles() {
+  particles.forEach(p => {
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+/* ===================== START ===================== */
+
+startBtn.onclick = async () => {
+  overlay.style.display = "none";
+  stats.style.display = "flex";
+  gameStarted = true;
+  model = await handpose.load();
+  startCamera();
+};
+
+async function startCamera() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { width: 640, height: 480 },
+    audio: false
+  });
+  video.srcObject = stream;
+  video.onloadedmetadata = () => {
+    video.play();
+    requestAnimationFrame(gameLoop);
+  };
+}
+
+/* ===================== FINGER DETECTION ===================== */
+
+async function detectFinger() {
+  const hands = await model.estimateHands(video);
+
+  if (hands.length > 0) {
+    const tip = hands[0].annotations.indexFinger[3];
+
+    // 🔥 IMPORTANT: flip x-axis because camera is NOT mirrored
+    fingerX = video.videoWidth - tip[0];
+
+    smoothedFingerX =
+      smoothedFingerX * (1 - FINGER_SMOOTHING) +
+      fingerX * FINGER_SMOOTHING;
+
+    fingerVelocity = smoothedFingerX - lastFingerX;
+    lastFingerX = smoothedFingerX;
+
+    const camWidth = video.videoWidth;
+    const movement =
+      (fingerVelocity / camWidth) * canvas.width * VELOCITY_MULTIPLIER;
+
+    basketX += movement;
+
+    basketX = Math.max(
+      0,
+      Math.min(canvas.width - basketWidth, basketX)
+    );
+  }
+}
+
+/* ===================== BALLS ===================== */
+
+function spawnBall() {
+  balls.push({
+    x: Math.random() * canvas.width,
+    y: -20,
+    speed: Math.random() * 3 + 2,
+    hue: Math.random() * 60 + 250
+  });
+}
+
+function updateBalls() {
+  for (let ball of balls) {
+    ball.y += ball.speed;
+
+    if (
+      ball.y > basketY &&
+      ball.x > basketX &&
+      ball.x < basketX + basketWidth
+    ) {
+      score++;
+      scoreDisplay.textContent = score;
+      createParticles(ball.x, ball.y, `hsl(${ball.hue}, 70%, 60%)`);
+      balls = balls.filter(b => b !== ball);
+    }
+    else if (ball.y > canvas.height) {
+      missed++;
+      missedDisplay.textContent = missed;
+      balls = balls.filter(b => b !== ball);
+    }
+  }
+
+  if (Math.random() < 0.02) spawnBall();
+
+  // 🏆 WIN SCORE = 20
+  if (score >= 20 || missed >= 10) gameOver = true;
+}
+
+/* ===================== DRAW ===================== */
+
+function drawBasket() {
+  ctx.shadowBlur = 20;
+  ctx.shadowColor = 'rgba(167, 139, 250, 0.5)';
+
+  const gradient = ctx.createLinearGradient(basketX, basketY, basketX, basketY + basketHeight);
+  gradient.addColorStop(0, '#f59e0b');
+  gradient.addColorStop(1, '#d97706');
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(basketX, basketY, basketWidth, basketHeight);
+
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(basketX, basketY, basketWidth, 4);
+
+  ctx.shadowBlur = 0;
+}
+
+function drawBalls() {
+  balls.forEach(b => {
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = `hsl(${b.hue}, 70%, 60%)`;
+
+    const gradient = ctx.createRadialGradient(b.x - 5, b.y - 5, 0, b.x, b.y, 15);
+    gradient.addColorStop(0, `hsl(${b.hue}, 70%, 70%)`);
+    gradient.addColorStop(1, `hsl(${b.hue}, 70%, 50%)`);
+
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.beginPath();
+    ctx.arc(b.x - 4, b.y - 4, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+}
+
+function drawStars() {
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+  for (let i = 0; i < 50; i++) {
+    const x = (i * 137.5) % canvas.width;
+    const y = (i * 73.3) % canvas.height;
+    const size = Math.sin(Date.now() / 1000 + i) * 0.5 + 1;
+    ctx.fillRect(x, y, size, size);
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawStars();
+  drawParticles();
+  drawBasket();
+  drawBalls();
+}
+
+/* ===================== RESTART GAME ===================== */
+
+function restartGame() {
+  balls = [];
+  score = 0;
+  missed = 0;
+  gameOver = false;
+  basketX = canvas.width / 2;
+  particles = [];
+
+  scoreDisplay.textContent = '0';
+  missedDisplay.textContent = '0';
+
+  overlay.style.display = "none";
+  requestAnimationFrame(gameLoop);
+}
+
+/* ===================== GAME LOOP ===================== */
+
+async function gameLoop() {
+  if (!gameStarted) return;
+
+  await detectFinger();
+  updateBalls();
+  updateParticles();
+  draw();
+
+  if (!gameOver) {
+    requestAnimationFrame(gameLoop);
+  } else {
+    const emoji = score >= 20 ? '🎉' : '😔';
+    const message = score >= 20 ? 'Victory!' : 'Game Over';
+
+    overlay.innerHTML = `
+      <div class="game-over-content">
+        <div class="emoji">${emoji}</div>
+        <div class="title">${message}</div>
+        <div class="final-score">
+          Your Score
+          <span>${score} / 20</span>
+        </div>
+        <button id="restartBtn">Play Again</button>
+      </div>
+    `;
+    overlay.style.display = "flex";
+
+    document.getElementById('restartBtn').onclick = restartGame;
+  }
+}
+</script>
+
+</body>
+</html>
+
